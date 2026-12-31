@@ -177,10 +177,35 @@ if not jugando:
 
 Timer.clear()
 
+###Funcion de alternar pausa
+def alternar_pausa():
+    global Pausado
+    Pausado = not Pausado
+     # Evitar que las barras sigan moviéndose al reanudar
+    Teclas_pulsadas.difference_update({"w", "s", "up", "down"})
+    Timer.clear()
+    if Pausado:
+        Timer.setposition(0, 0)
+        Timer.write("PAUSA\nPulsa P para continuar", align="center", font=("Arial", 24, "bold"))
+        print("Juego pausado")
+    else:
+        Timer.clear()
+        print("Juego reanudado")
+
+Pausado = False
+
 ###Funciones de movimiento de las barras
 def registrar_tecla(event):
-    Teclas_pulsadas.add(event.keysym.lower())
-
+    Tecla_pulsada = event.keysym.lower()
+    if Tecla_pulsada == "p":
+        if Tecla_pulsada not in Teclas_pulsadas:
+            Teclas_pulsadas.add(Tecla_pulsada)
+            alternar_pausa()
+        else:
+            Teclas_pulsadas.discard(Tecla_pulsada)
+        return
+    Teclas_pulsadas.add(Tecla_pulsada)
+    
 def soltar_tecla(event):
     Teclas_pulsadas.discard(event.keysym.lower())
 
@@ -206,7 +231,6 @@ def movimiento_barras(paddle, tecla_arriba, tecla_abajo, dt):
 def cerrar_juego():
     global jugando
     jugando = False
-    Screen.bye()
 
 Ventana.bind_all("<KeyPress>", registrar_tecla, add="+")
 Ventana.bind_all("<KeyRelease>", soltar_tecla, add="+")
@@ -253,48 +277,51 @@ Screen.tracer(0)
 while jugando:
     tiempo_actual = t.perf_counter()
     dt = min(tiempo_actual - Tiempo_anterior, 0.05)
-    movimiento_barras(Barra_izquierda, "w", "s", dt)
-    movimiento_barras(Barra_derecha, "Up", "Down", dt)
+
     Tiempo_anterior = tiempo_actual
-    if tiempo_actual < Reinicio:
+    if not Pausado:
+        movimiento_barras(Barra_izquierda, "w", "s", dt)
+        movimiento_barras(Barra_derecha, "Up", "Down", dt)
+
+        if tiempo_actual < Reinicio:
+            Screen.update()
+            t.sleep(1/60)
+            continue
+
+        Ball.forward(velocidad_bola * dt)
+
+        if Ball.ycor() >= limite_pelota_superior:
+            Ball.sety(limite_pelota_superior)
+            angulo = Ball.heading()
+            Ball.setheading((360 - angulo) % 360)
+        elif Ball.ycor() <= limite_pelota_inferior:
+            Ball.sety(limite_pelota_inferior)
+            angulo = Ball.heading()
+            Ball.setheading((360 - angulo) % 360)
+
+        Angulo = Ball.heading()
+
+        # Comprobar hacia qué dirección se desplaza la pelota
+        if Angulo < 90 or Angulo > 270:
+            comprobar_colision(Barra_derecha, 1)
+        elif 90 < Angulo < 270:
+            comprobar_colision(Barra_izquierda, -1)
+
+
+        ###Comprobar que la pelota no sale de la pantalla lateralmente
+        if (Ball.xcor() >= limite_salida_derecho or Ball.xcor() <= limite_salida_izquierdo):
+            Ball.setposition(0, 0)
+            Ball.setheading(45)
+            velocidad_bola = velocidad_bola_inicial
+            # Esperar un segundo sin bloquear la ventana
+            Reinicio = tiempo_actual + 1
+
+        if not jugando:
+            break
+
+        ###Actualizar pantalla
         Screen.update()
         t.sleep(1/60)
-        continue
-
-    Ball.forward(velocidad_bola * dt)
-
-    if Ball.ycor() >= limite_pelota_superior:
-        Ball.sety(limite_pelota_superior)
-        angulo = Ball.heading()
-        Ball.setheading((360 - angulo) % 360)
-    elif Ball.ycor() <= limite_pelota_inferior:
-        Ball.sety(limite_pelota_inferior)
-        angulo = Ball.heading()
-        Ball.setheading((360 - angulo) % 360)
-
-    Angulo = Ball.heading()
-
-    # Comprobar hacia qué dirección se desplaza la pelota
-    if Angulo < 90 or Angulo > 270:
-        comprobar_colision(Barra_derecha, 1)
-    elif 90 < Angulo < 270:
-        comprobar_colision(Barra_izquierda, -1)
-
-
-    ###Comprobar que la pelota no sale de la pantalla lateralmente
-    if (Ball.xcor() >= limite_salida_derecho or Ball.xcor() <= limite_salida_izquierdo):
-        Ball.setposition(0, 0)
-        Ball.setheading(45)
-        velocidad_bola = velocidad_bola_inicial
-        # Esperar un segundo sin bloquear la ventana
-        Reinicio = tiempo_actual + 1
-
-    if not jugando:
-        break
-
-    ###Actualizar pantalla
-    Screen.update()
-    t.sleep(1/60)
 
 Screen.bye()
     
