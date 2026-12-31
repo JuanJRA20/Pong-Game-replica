@@ -32,6 +32,7 @@ Ball.setposition(0, 0)
 ###configuracion inicial del juego
 Ball.setheading(45)
 jugando = True
+Pausado = False
 Tiempo_anterior = t.perf_counter()
 Reinicio = 0
 
@@ -192,8 +193,6 @@ def alternar_pausa():
         Timer.clear()
         print("Juego reanudado")
 
-Pausado = False
-
 ###Funciones de movimiento de las barras
 def registrar_tecla(event):
     Tecla_pulsada = event.keysym.lower()
@@ -231,6 +230,7 @@ def movimiento_barras(paddle, tecla_arriba, tecla_abajo, dt):
 def cerrar_juego():
     global jugando
     jugando = False
+    Teclas_pulsadas.clear()
 
 Ventana.bind_all("<KeyPress>", registrar_tecla, add="+")
 Ventana.bind_all("<KeyRelease>", soltar_tecla, add="+")
