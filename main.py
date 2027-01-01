@@ -4,6 +4,7 @@ import turtle as tt
 import time as t
 from Elementos.entidades.pelota import Pelota
 from Elementos.entidades.barra import Barra
+from Elementos.controles.teclado import Teclado
 
 ###Variables de la pantalla
 Ancho_pantalla = 800
@@ -59,8 +60,6 @@ Barra_derecha = Barra(
     color="white",
     posicion=(Ancho_pantalla / 2 - Ancho_barras, 0),
 )
-Distancia_barras = 10
-Teclas_pulsadas = set()
 P_Tecla_pulsada = False
 Velocidad_barras = 300
 
@@ -304,7 +303,7 @@ def alternar_pausa():
     global Pausado
     Pausado = not Pausado
     # Evitar que las barras sigan moviéndose al reanudar
-    Teclas_pulsadas.difference_update({"w", "s", "up", "down"})
+    Teclado_control.limpiar_registro()
     Timer.clear()
     if Pausado:
         Timer.setposition(0, 0)
@@ -329,33 +328,9 @@ def pulsar_boton_pausa(x, y):
         alternar_pausa()
 
 
-###Funciones de movimiento de las barras
-def registrar_tecla(event):
-    global P_Tecla_pulsada
-    Tecla_pulsada = event.keysym.lower()
-    if Tecla_pulsada == "p":
-        if not P_Tecla_pulsada:
-            P_Tecla_pulsada = True
-            alternar_pausa()
-        return
-    Teclas_pulsadas.add(Tecla_pulsada)
-
-
-def soltar_tecla(event):
-    global P_Tecla_pulsada
-    Tecla_pulsada = event.keysym.lower()
-    if Tecla_pulsada == "p":
-        P_Tecla_pulsada = False
-    Teclas_pulsadas.discard(Tecla_pulsada)
-
-
 def movimiento_barras(paddle, tecla_arriba, tecla_abajo, dt):
 
-    direccion = 0
-    if tecla_arriba.lower() in Teclas_pulsadas:
-        direccion += 1
-    if tecla_abajo.lower() in Teclas_pulsadas:
-        direccion -= 1
+    direccion = Teclado_control.direccion(tecla_arriba, tecla_abajo)
     paddle.Mover_vertical(
         direccion, Velocidad_barras, dt, limite_barra_superior, limite_barra_inferior
     )
@@ -365,12 +340,10 @@ def movimiento_barras(paddle, tecla_arriba, tecla_abajo, dt):
 def cerrar_juego():
     global jugando
     jugando = False
-    Teclas_pulsadas.clear()
+    Teclado_control.limpiar_registro()
     Ventana.destroy()
 
 
-Canvas.bind("<KeyPress>", registrar_tecla, add="+")
-Canvas.bind("<KeyRelease>", soltar_tecla, add="+")
 Ventana.protocol("WM_DELETE_WINDOW", cerrar_juego)
 Screen.onclick(pulsar_boton_pausa)
 
@@ -390,6 +363,14 @@ def aumentar_velocidad():
 def disminuir_velocidad():
     cambiar_velocidad(velocidad_bola - variacion_velocidad / 2)
 
+
+### Inicializar el teclado
+Teclado_control = Teclado(Ventana, Screen)
+
+# Acciones especiales del teclado
+Teclado_control.registrar_accion("p", alternar_pausa)
+Teclado_control.registrar_accion("e", aumentar_velocidad)
+Teclado_control.registrar_accion("q", disminuir_velocidad)
 
 ###Funciones de colisión de la pelota con las barras
 
