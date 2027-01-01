@@ -6,6 +6,8 @@ from Elementos.entidades.pelota import Pelota
 from Elementos.entidades.barra import Barra
 from Elementos.controles.teclado import Teclado
 from Elementos.controles.mouse import Mouse
+from Elementos.interfaz.HUD import HUD
+from Logica_juego.estado_juego import EstadoJuego
 
 ###Variables de la pantalla
 Ancho_pantalla = 800
@@ -14,12 +16,29 @@ Ancho_minimo_ventana = 400
 Altura_minima_ventana = 300
 
 ###Variables del HUB
-Puntos_jugador_izquierda = 0
-Puntos_jugador_derecha = 0
-Altura_hub = 50
-Tiempo_partida = 0
-Ultimo_segundo_mostrado = -1
-Radio_boton_pausa = 15
+Altura_HUD = 90
+Radio_boton_pausa = 18
+
+###variables de la bola
+Radio_bola = 10
+Margen_bola = 50
+variacion_velocidad = 20
+
+
+###variables de las barras
+Altura_barras = 100
+Ancho_barras = 20
+Margen_lateral = 50
+
+P_Tecla_pulsada = False
+Velocidad_barras = 300
+
+### variables de velocidad
+Velocidad_min = 180
+Velocidad_max = 1000
+velocidad_bola = 200
+
+Estado = EstadoJuego(velocidad_bola_inicial=velocidad_bola)
 
 ###Pantalla
 Screen = tt.Screen()
@@ -27,26 +46,19 @@ Screen.title("Pong Game")
 Screen.bgcolor("black")
 Screen.setup(width=Ancho_pantalla, height=Altura_pantalla)
 
-###variables de la bola
-Radio_bola = 10
-Margen_bola = 50
-variacion_velocidad = 20
+Screen.tracer(0)
+
+# obtener lienzo
+Canvas = Screen.getcanvas()
+
+# obtener pantalla principal
+Ventana = Canvas.winfo_toplevel()
+
+# establecer tamaño minimo de ventana
+Ventana.minsize(Ancho_minimo_ventana, Altura_minima_ventana)
 
 ### Objetos del juego
 pelota = Pelota(radio=Radio_bola, color="white", posicion=(0, 0), direccion=45)
-
-###configuracion inicial del juego
-jugando = True
-Pausado = False
-Tiempo_anterior = t.perf_counter()
-Reinicio = 0
-
-###variables de las barras
-Altura_barras = 100
-Ancho_barras = 20
-Margen_lateral = 50
-limite_barra_superior = Screen.window_height() / 2 - Altura_barras / 2
-limite_barra_inferior = -Screen.window_height() / 2 + Altura_barras / 2
 
 ### Barras del juego
 Barra_izquierda = Barra(
@@ -61,8 +73,15 @@ Barra_derecha = Barra(
     color="white",
     posicion=(Ancho_pantalla / 2 - Ancho_barras, 0),
 )
-P_Tecla_pulsada = False
-Velocidad_barras = 300
+
+### objeto HUD
+hud = HUD(
+    pantalla=Screen,
+    altura=Altura_HUD,
+    radio_boton_pausa=Radio_boton_pausa,
+    color_fondo="#202B3A",
+    color_texto="white",
+)
 
 ###Timer
 Timer = tt.Turtle()
@@ -70,17 +89,6 @@ Timer.color("white")
 Timer.hideturtle()
 Timer.penup()
 
-# panel del HUB
-Panel = tt.Turtle()
-Panel.hideturtle()
-Panel.penup()
-Panel.speed(0)
-
-### variables de velocidad
-Velocidad_min = 180
-Velocidad_max = 1000
-velocidad_bola = 200
-velocidad_bola_inicial = velocidad_bola
 ### variables de geometría de la pantalla
 
 # Mitad de la pantalla
@@ -88,116 +96,26 @@ Mitad_ancho_pantalla = Ancho_pantalla / 2
 Mitad_altura_pantalla = Altura_pantalla / 2
 
 # Límites verticales de las barras
-limite_barra_superior = Mitad_altura_pantalla - Altura_barras / 2
+limite_barra_superior = Mitad_altura_pantalla - Altura_barras / 2 - Altura_HUD
 limite_barra_inferior = -Mitad_altura_pantalla + Altura_barras / 2
 
 # Límites verticales de la pelota
-limite_pelota_superior = Mitad_altura_pantalla - Radio_bola
+limite_pelota_superior = Mitad_altura_pantalla - Radio_bola - Altura_HUD
 limite_pelota_inferior = -Mitad_altura_pantalla + Radio_bola
 
 # Límites horizontales para detectar cuándo sale la pelota
 limite_salida_derecho = Mitad_ancho_pantalla + Radio_bola
 limite_salida_izquierdo = -Mitad_ancho_pantalla - Radio_bola
 
-
-###funcion para obtener las coordenadas del centro del boton de pausa
-def obtener_centro_boton_pausa():
-
-    return (0, Mitad_altura_pantalla - 25)
+###Funciones del HUD
 
 
-###Funcion para dibujar el rectangulo espacio donde estara el HUB
-def Dibujar_Rectangulo_HUB(X, Y, Ancho, Altura, Color):
-    Panel.penup()
-    Panel.goto(X, Y)
-    Panel.setheading(0)
-    Panel.color(Color)
-    Panel.fillcolor(Color)
-    Panel.begin_fill()
-    Panel.pendown()
-    for i in range(2):
-        Panel.forward(Ancho)
-        Panel.right(90)
-        Panel.forward(Altura)
-        Panel.right(90)
-    Panel.end_fill()
-    Panel.penup()
-
-
-###Funcion para dibujar el HUB
-def Dibujar_HUB():
-    Panel.clear()
-
-    Dibujar_Rectangulo_HUB(
-        -Mitad_ancho_pantalla,
-        Mitad_altura_pantalla,
-        Ancho_pantalla,
-        Altura_hub,
-        "#202B3A",
-    )
-
-    ###Marcador izquierdo
-    Panel.color("white")
-    Panel.goto(-Mitad_ancho_pantalla + 90, Mitad_altura_pantalla - 45)
-    Panel.write(
-        f"Jugador 1   {Puntos_jugador_izquierda}",
-        align="center",
-        font=("Arial", 13, "bold"),
-    )
-
-    ###Marcador derecho
-    Panel.color("white")
-    Panel.goto(Mitad_ancho_pantalla - 90, Mitad_altura_pantalla - 45)
-    Panel.write(
-        f"Jugador 2   {Puntos_jugador_derecha}",
-        align="center",
-        font=("Arial", 13, "bold"),
-    )
-
-    ###Boton circular de pausa
-    boton_x, boton_y = obtener_centro_boton_pausa()
-    Panel.penup()
-    Panel.goto(boton_x, boton_y - Radio_boton_pausa)
-    Panel.setheading(0)
-    Panel.color("#FFFFFF")
-    Panel.fillcolor("#FFFFFF")
-    Panel.begin_fill()
-    Panel.pendown()
-    Panel.circle(Radio_boton_pausa)
-    Panel.end_fill()
-    Panel.penup()
-
-    ###Dibujar el simbolo correspondiente al estado de pausa
-    if not Pausado:
-
-        ###Dibujar simbolo de "pausa" dos rectangulos
-        Dibujar_Rectangulo_HUB(boton_x - 5, boton_y + 7, 4, 14, "#202B3A")
-        Dibujar_Rectangulo_HUB(boton_x + 3, boton_y + 7, 4, 14, "#202B3A")
-    else:
-        ###Dibujar simbolo de "play" un triangulo
-        Panel.color("#202B3A")
-        Panel.fillcolor("#202B3A")
-
-        Panel.penup()
-        Panel.goto(boton_x - 5, boton_y - 8)
-        Panel.begin_fill()
-        Panel.pendown()
-        Panel.goto(boton_x + 8, boton_y)
-        Panel.goto(boton_x - 5, boton_y + 8)
-        Panel.goto(boton_x - 5, boton_y - 8)
-        Panel.end_fill()
-        Panel.penup()
-
-    ###Temporizador
-    minutos = int(Tiempo_partida // 60)
-    segundos = int(Tiempo_partida % 60)
-    Tiempo_formateado = f"{minutos:02d}:{segundos:02d}"
-    Panel.color("white")
-    Panel.goto(0, Mitad_altura_pantalla - 82)
-    Panel.write(
-        Tiempo_formateado,
-        align="center",
-        font=("Arial", 13, "bold"),
+def actualizar_hud():
+    hud.dibujar_HUD(
+        puntos_izquierda=Estado.puntos_izquierda,
+        puntos_derecha=Estado.puntos_derecha,
+        tiempo_partida=Estado.tiempo_partida,
+        pausado=Estado.pausado,
     )
 
 
@@ -225,11 +143,11 @@ def actualizar_pantalla(event=None):
     Mitad_altura_pantalla = Altura_pantalla / 2
 
     # nuevos límites de las barras
-    limite_barra_superior = Mitad_altura_pantalla - Altura_barras / 2 - Altura_hub
+    limite_barra_superior = Mitad_altura_pantalla - Altura_barras / 2 - Altura_HUD
     limite_barra_inferior = -Mitad_altura_pantalla + Altura_barras / 2
 
     # nuevos límites de la pelota
-    limite_pelota_superior = Mitad_altura_pantalla - Radio_bola - Altura_hub
+    limite_pelota_superior = Mitad_altura_pantalla - Radio_bola - Altura_HUD
     limite_pelota_inferior = -Mitad_altura_pantalla + Radio_bola
 
     # nuevos límites de salida
@@ -262,66 +180,15 @@ def actualizar_pantalla(event=None):
             min(pelota.x, Mitad_ancho_pantalla - Radio_bola),
         )
     )
-    Dibujar_HUB()
+    actualizar_hud()
 
 
-###Configurar el redimensionamiento de la pantalla
+Canvas.bind("<Configure>", actualizar_pantalla, add="+")
 
-# obtener lienzo
-Canvas = Screen.getcanvas()
+###funciones de movimiento
 
-# obtener pantalla principal
-Ventana = Canvas.winfo_toplevel()
-
-# establecer tamaño minimo de ventana
-Ventana.minsize(Ancho_minimo_ventana, Altura_minima_ventana)
-
-# Configurar evento de redimensionamiento
-Ventana.bind("<Configure>", actualizar_pantalla, add="+")
-
-# llamamos la funcion para actualizar la pantalla inicialmente
-actualizar_pantalla()
-
-
-###cuenta atras para empezar el juego
-
-for i in range(3, 0, -1):
-
-    if not jugando:
-        break
-    Timer.clear()
-    Timer.setpos(0, 0)
-    Timer.write(
-        str("starting in" + str(i)), align="center", font=("Arial", 30, "normal")
-    )
-    print("starting in " + str(i))
-    t.sleep(1)
-
-if not jugando:
-    Screen.bye()
-    raise SystemExit
-
-Timer.clear()
-
-
-###Funcion de alternar pausa
-def alternar_pausa():
-    global Pausado
-    Pausado = not Pausado
-    # Evitar que las barras sigan moviéndose al reanudar
-    Teclado_control.limpiar_registro()
-    Timer.clear()
-    if Pausado:
-        Timer.setposition(0, 0)
-        Timer.write(
-            "PAUSA\nPulsa P para continuar", align="center", font=("Arial", 24, "bold")
-        )
-        print("Juego pausado")
-    else:
-        Timer.clear()
-        print("Juego reanudado")
-
-    Dibujar_HUB()
+teclado = None
+raton = None
 
 
 def movimiento_barras(paddle, tecla_arriba, tecla_abajo, dt):
@@ -332,50 +199,20 @@ def movimiento_barras(paddle, tecla_arriba, tecla_abajo, dt):
     )
 
 
-###Cerrar juego
-def cerrar_juego():
-    global jugando
-    jugando = False
-    Teclado_control.limpiar_registro()
-    Ventana.destroy()
-
-
-Ventana.protocol("WM_DELETE_WINDOW", cerrar_juego)
-Screen.listen()
-
-
-### funcion de velocidad de la bola
+###Funciones de velocidad
 def cambiar_velocidad(velocidad_nueva):
-    global velocidad_bola
-    velocidad_bola = max(Velocidad_min, min(velocidad_nueva, Velocidad_max))
+    Estado.velocidad_bola = max(Velocidad_min, min(velocidad_nueva, Velocidad_max))
 
 
 def aumentar_velocidad():
-    cambiar_velocidad(velocidad_bola + variacion_velocidad)
+    cambiar_velocidad(Estado.velocidad_bola + variacion_velocidad)
 
 
 def disminuir_velocidad():
-    cambiar_velocidad(velocidad_bola - variacion_velocidad / 2)
+    cambiar_velocidad(Estado.velocidad_bola - variacion_velocidad / 2)
 
 
-### Inicializar el teclado
-Teclado_control = Teclado(Ventana, Screen)
-
-### Inicializar el mouse y configuracion
-Mouse_control = Mouse(Screen)
-
-Mouse_control.registar_zona_circular(
-    "boton_pausa", obtener_centro_boton_pausa, Radio_boton_pausa, alternar_pausa
-)
-
-# Acciones especiales del teclado
-Teclado_control.registrar_accion("p", alternar_pausa)
-Teclado_control.registrar_accion("e", aumentar_velocidad)
-Teclado_control.registrar_accion("q", disminuir_velocidad)
-
-###Funciones de colisión de la pelota con las barras
-
-
+###Funciones de colision
 def comprobar_colision(pelota, paddle, direccion):
 
     Distancia_contacto = paddle.ancho / 2 + pelota.radio
@@ -395,34 +232,111 @@ def comprobar_colision(pelota, paddle, direccion):
     return False
 
 
+###Funciones de pausa
+def alternar_pausa():
+    Estado.pausado = not Estado.pausado
+    # Evitar que las barras sigan moviéndose al reanudar
+    Teclado_control.limpiar_registro({"w", "s", "up", "down"})
+    Timer.clear()
+    if Estado.pausado:
+        Timer.setposition(0, 0)
+        Timer.write(
+            "PAUSA\nPulsa P para continuar", align="center", font=("Arial", 24, "bold")
+        )
+        print("Juego pausado")
+    else:
+        Timer.clear()
+        print("Juego reanudado")
+
+    actualizar_hud()
+
+
+###Funcion de cierre
+def cerrar_juego():
+    Estado.jugando = False
+    Teclado_control.limpiar_registro()
+    Ventana.destroy()
+
+
+Ventana.protocol("WM_DELETE_WINDOW", cerrar_juego)
+
+###Inicializar controladores
+
+# Teclado
+Teclado_control = Teclado(Ventana, Screen)
+
+# Acciones especiales del teclado
+Teclado_control.registrar_accion("p", alternar_pausa)
+Teclado_control.registrar_accion("e", aumentar_velocidad)
+Teclado_control.registrar_accion("q", disminuir_velocidad)
+
+# Raton
+Mouse_control = Mouse(Screen)
+
+Mouse_control.registar_zona_circular(
+    nombre="boton_pausa",
+    obtener_centro=hud.obtener_centro_boton_pausa,
+    radio=hud.radio_boton_pausa,
+    accion=alternar_pausa,
+)
+
+###Inicializar la pantalla y el HUD
+
+actualizar_pantalla()
+actualizar_hud()
+Screen.update()
+
+###Cuenta atras inicial
+for i in range(3, 0, -1):
+
+    if not Estado.jugando:
+        break
+    Timer.clear()
+    Timer.setpos(0, 0)
+    Timer.write(
+        str("starting in" + str(i)), align="center", font=("Arial", 30, "normal")
+    )
+    print("starting in " + str(i))
+    inicio = t.perf_counter()
+
+    while Estado.jugando and t.perf_counter() - inicio < 1:
+
+        Screen.update()
+        t.sleep(0.01)
+
+# Comprobar si se cerró durante la cuenta atrás
+if not Estado.jugando:
+    Screen.bye()
+    raise SystemExit
+
+Timer.clear()
+Screen.update()
+
+# Reiniciar referencia temporal después de la cuenta atrás
+Estado.tiempo_anterior = t.perf_counter()
+
+
 ###Bucle del juego
-
-Screen.tracer(0)
-
-
-def juego():
-    global Tiempo_anterior, jugando, velocidad_bola, Reinicio, Tiempo_partida, Ultimo_segundo_mostrado
-
-    if not jugando:
-        return
+def juego(Estado):
 
     tiempo_actual = t.perf_counter()
-    dt = min(tiempo_actual - Tiempo_anterior, 0.05)
+    dt = min(tiempo_actual - Estado.tiempo_anterior, 0.05)
 
-    Tiempo_anterior = tiempo_actual
-    Tiempo_partida += dt
-    Segundo_actual = int(Tiempo_partida)
-    if Segundo_actual != Ultimo_segundo_mostrado:
-        Ultimo_segundo_mostrado = Segundo_actual
-        Dibujar_HUB()
+    Estado.tiempo_anterior = tiempo_actual
 
-    if not Pausado:
+    if not Estado.pausado:
+        Estado.tiempo_partida += dt
+        Segundo_actual = int(Estado.tiempo_partida)
+        if Segundo_actual != Estado.ultimo_segundo_mostrado:
+            Estado.ultimo_segundo_mostrado = Segundo_actual
+            actualizar_hud()
+
         movimiento_barras(Barra_izquierda, "w", "s", dt)
         movimiento_barras(Barra_derecha, "Up", "Down", dt)
 
-        if tiempo_actual >= Reinicio:
+        if tiempo_actual >= Estado.reinicio:
 
-            pelota.mover(velocidad_bola, dt)
+            pelota.mover(Estado.velocidad_bola, dt)
 
             if pelota.y >= limite_pelota_superior:
                 pelota.Establecer_y(limite_pelota_superior)
@@ -444,25 +358,25 @@ def juego():
             ###Comprobar que la pelota no sale de la pantalla lateralmente
             punto_marcado = False
             if pelota.x >= limite_salida_derecho:
-                Puntos_jugador_izquierda += 1
+                Estado.puntos_izquierda += 1
                 punto_marcado = True
             elif pelota.x <= limite_salida_izquierdo:
-                Puntos_jugador_derecha += 1
+                Estado.puntos_derecha += 1
                 punto_marcado = True
-            else:
-                pass
 
             if punto_marcado:
-                pelota.reiniciar(direccion=45)
+                pelota.Reiniciar(direccion=45)
+
+                Estado.velocidad_bola = Estado.velocidad_bola_inicial
                 # Esperar un segundo sin bloquear la ventana
-                Reinicio = tiempo_actual + 1
-                Dibujar_HUB()
+                Estado.reinicio = tiempo_actual + 1
+                actualizar_hud()
 
     ###Actualizar pantalla
     Screen.update()
-    if jugando:
-        Ventana.after(16, juego)
+    if Estado.jugando:
+        Ventana.after(16, juego, Estado)
 
 
-Ventana.after(0, juego)
+Ventana.after(0, juego, Estado)
 Ventana.mainloop()
