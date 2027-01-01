@@ -2,6 +2,8 @@
 
 import turtle as tt
 import time as t
+from Elementos.entidades.pelota import Pelota
+from Elementos.entidades.barra import Barra
 
 ###Variables de la pantalla
 Ancho_pantalla = 800
@@ -29,15 +31,9 @@ Margen_bola = 50
 variacion_velocidad = 20
 
 ### Objetos del juego
-Ball = tt.Turtle()
-Ball.shape("circle")
-Ball.shapesize(stretch_wid=1, stretch_len=1)
-Ball.color("white")
-Ball.penup()
-Ball.setposition(0, 0)
+pelota = Pelota(radio=Radio_bola, color="white", posicion=(0, 0), direccion=45)
 
 ###configuracion inicial del juego
-Ball.setheading(45)
 jugando = True
 Pausado = False
 Tiempo_anterior = t.perf_counter()
@@ -51,20 +47,18 @@ limite_barra_superior = Screen.window_height() / 2 - Altura_barras / 2
 limite_barra_inferior = -Screen.window_height() / 2 + Altura_barras / 2
 
 ### Barras del juego
-Barra_izquierda = tt.Turtle()
-Barra_izquierda.shape("square")
-Barra_izquierda.color("white")
-Barra_izquierda.shapesize(stretch_wid=Altura_barras / 20, stretch_len=Ancho_barras / 20)
-Barra_izquierda.penup()
-Barra_izquierda.speed(0)
-Barra_izquierda.setposition(-Ancho_pantalla / 2 + Ancho_barras, 0)
-Barra_derecha = tt.Turtle()
-Barra_derecha.shape("square")
-Barra_derecha.color("white")
-Barra_derecha.shapesize(stretch_wid=Altura_barras / 20, stretch_len=Ancho_barras / 20)
-Barra_derecha.penup()
-Barra_derecha.speed(0)
-Barra_derecha.setposition(Ancho_pantalla / 2 - Ancho_barras, 0)
+Barra_izquierda = Barra(
+    ancho=Ancho_barras,
+    alto=Altura_barras,
+    color="white",
+    posicion=(-Ancho_pantalla / 2 + Ancho_barras, 0),
+)
+Barra_derecha = Barra(
+    ancho=Ancho_barras,
+    alto=Altura_barras,
+    color="white",
+    posicion=(Ancho_pantalla / 2 - Ancho_barras, 0),
+)
 Distancia_barras = 10
 Teclas_pulsadas = set()
 P_Tecla_pulsada = False
@@ -240,28 +234,29 @@ def actualizar_pantalla(event=None):
     # Reposicionar las barrar laterales
     posicion_x = max(Ancho_barras / 2, Mitad_ancho_pantalla - Margen_lateral)
 
-    Barra_izquierda.setx(-posicion_x)
-    Barra_derecha.setx(posicion_x)
+    Barra_izquierda.Establecer_x(-posicion_x)
+    Barra_derecha.Establecer_x(posicion_x)
 
     # Comprobar que las barras siguen dentro de la pantalla
-    Barra_izquierda.sety(
-        max(limite_barra_inferior, min(Barra_izquierda.ycor(), limite_barra_superior))
+    Barra_izquierda.Limitar_movimiento_vertical(
+        limite_barra_superior, limite_barra_inferior
     )
 
-    Barra_derecha.sety(
-        max(limite_barra_inferior, min(Barra_derecha.ycor(), limite_barra_superior))
+    Barra_derecha.Limitar_movimiento_vertical(
+        limite_barra_superior, limite_barra_inferior
     )
 
     # Comprobar que la pelota sigue dentro del área visible
-    Ball.sety(max(limite_pelota_inferior, min(Ball.ycor(), limite_pelota_superior)))
-
-    Ball.setx(
-        max(
-            -Mitad_ancho_pantalla + Radio_bola,
-            min(Ball.xcor(), Mitad_ancho_pantalla - Radio_bola),
-        )
+    pelota.Establecer_y(
+        max(limite_pelota_inferior, min(pelota.y, limite_pelota_superior))
     )
 
+    pelota.Establecer_x(
+        max(
+            -Mitad_ancho_pantalla + Radio_bola,
+            min(pelota.x, Mitad_ancho_pantalla - Radio_bola),
+        )
+    )
     Dibujar_HUB()
 
 
@@ -361,15 +356,9 @@ def movimiento_barras(paddle, tecla_arriba, tecla_abajo, dt):
         direccion += 1
     if tecla_abajo.lower() in Teclas_pulsadas:
         direccion -= 1
-    if direccion == 0:
-        return
-    nueva_posicion = paddle.ycor() + Velocidad_barras * direccion * dt
-
-    nueva_posicion = max(
-        limite_barra_inferior, min(nueva_posicion, limite_barra_superior)
+    paddle.Mover_vertical(
+        direccion, Velocidad_barras, dt, limite_barra_superior, limite_barra_inferior
     )
-
-    paddle.sety(nueva_posicion)
 
 
 ###Cerrar juego
@@ -405,21 +394,19 @@ def disminuir_velocidad():
 ###Funciones de colisión de la pelota con las barras
 
 
-def comprobar_colision(paddle, direccion):
+def comprobar_colision(pelota, paddle, direccion):
 
-    Distancia_contacto = Ancho_barras / 2 + Radio_bola
+    Distancia_contacto = paddle.ancho / 2 + pelota.radio
 
-    Distancia_limite = paddle.xcor() - direccion * Distancia_contacto
+    Distancia_limite = paddle.x - direccion * Distancia_contacto
 
-    Pelota_toca_barra = ((Ball.xcor() - Distancia_limite) * direccion) >= 0
+    Pelota_toca_barra = ((pelota.x - Distancia_limite) * direccion) >= 0
 
-    Pelota_alineada = abs(Ball.ycor() - paddle.ycor()) <= (
-        Altura_barras / 2 + Radio_bola
-    )
+    Pelota_alineada = abs(pelota.y - paddle.y) <= (paddle.alto / 2 + pelota.radio)
 
     if Pelota_toca_barra and Pelota_alineada:
-        Ball.setx(Distancia_limite)
-        Ball.setheading((180 - Ball.heading()) % 360)
+        pelota.Establecer_x(Distancia_limite)
+        pelota.Establecer_direccion((180 - pelota.direccion) % 360)
         print("ball hit the paddle")
         aumentar_velocidad()
         return True
@@ -453,40 +440,38 @@ def juego():
 
         if tiempo_actual >= Reinicio:
 
-            Ball.forward(velocidad_bola * dt)
+            pelota.mover(velocidad_bola, dt)
 
-            if Ball.ycor() >= limite_pelota_superior:
-                Ball.sety(limite_pelota_superior)
-                angulo = Ball.heading()
-                Ball.setheading((360 - angulo) % 360)
-            elif Ball.ycor() <= limite_pelota_inferior:
-                Ball.sety(limite_pelota_inferior)
-                angulo = Ball.heading()
-                Ball.setheading((360 - angulo) % 360)
+            if pelota.y >= limite_pelota_superior:
+                pelota.Establecer_y(limite_pelota_superior)
+                angulo = pelota.direccion
+                pelota.Establecer_direccion((360 - angulo) % 360)
+            elif pelota.y <= limite_pelota_inferior:
+                pelota.Establecer_y(limite_pelota_inferior)
+                angulo = pelota.direccion
+                pelota.Establecer_direccion((360 - angulo) % 360)
 
-            Angulo = Ball.heading()
+            Angulo = pelota.direccion
 
             # Comprobar hacia qué dirección se desplaza la pelota
             if Angulo < 90 or Angulo > 270:
-                comprobar_colision(Barra_derecha, 1)
+                comprobar_colision(pelota, Barra_derecha, 1)
             elif 90 < Angulo < 270:
-                comprobar_colision(Barra_izquierda, -1)
+                comprobar_colision(pelota, Barra_izquierda, -1)
 
             ###Comprobar que la pelota no sale de la pantalla lateralmente
             punto_marcado = False
-            if Ball.xcor() >= limite_salida_derecho:
+            if pelota.x >= limite_salida_derecho:
                 Puntos_jugador_izquierda += 1
                 punto_marcado = True
-            elif Ball.xcor() <= limite_salida_izquierdo:
+            elif pelota.x <= limite_salida_izquierdo:
                 Puntos_jugador_derecha += 1
                 punto_marcado = True
             else:
                 pass
 
             if punto_marcado:
-                Ball.setposition(0, 0)
-                Ball.setheading(45)
-                velocidad_bola = velocidad_bola_inicial
+                pelota.reiniciar(direccion=45)
                 # Esperar un segundo sin bloquear la ventana
                 Reinicio = tiempo_actual + 1
                 Dibujar_HUB()
