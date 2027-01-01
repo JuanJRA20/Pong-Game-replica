@@ -5,6 +5,7 @@ import time as t
 from Elementos.entidades.pelota import Pelota
 from Elementos.entidades.barra import Barra
 from Elementos.controles.teclado import Teclado
+from Elementos.controles.mouse import Mouse
 
 ###Variables de la pantalla
 Ancho_pantalla = 800
@@ -99,6 +100,12 @@ limite_salida_derecho = Mitad_ancho_pantalla + Radio_bola
 limite_salida_izquierdo = -Mitad_ancho_pantalla - Radio_bola
 
 
+###funcion para obtener las coordenadas del centro del boton de pausa
+def obtener_centro_boton_pausa():
+
+    return (0, Mitad_altura_pantalla - 25)
+
+
 ###Funcion para dibujar el rectangulo espacio donde estara el HUB
 def Dibujar_Rectangulo_HUB(X, Y, Ancho, Altura, Color):
     Panel.penup()
@@ -148,8 +155,7 @@ def Dibujar_HUB():
     )
 
     ###Boton circular de pausa
-    boton_x = 0
-    boton_y = Mitad_altura_pantalla - 25
+    boton_x, boton_y = obtener_centro_boton_pausa()
     Panel.penup()
     Panel.goto(boton_x, boton_y - Radio_boton_pausa)
     Panel.setheading(0)
@@ -318,16 +324,6 @@ def alternar_pausa():
     Dibujar_HUB()
 
 
-def pulsar_boton_pausa(x, y):
-    boton_x = 0
-    boton_y = Mitad_altura_pantalla - 25
-    distancia_x = abs(x - boton_x)
-    distancia_y = abs(y - boton_y)
-    margen = Radio_boton_pausa + 5
-    if distancia_x <= margen and distancia_y <= margen:
-        alternar_pausa()
-
-
 def movimiento_barras(paddle, tecla_arriba, tecla_abajo, dt):
 
     direccion = Teclado_control.direccion(tecla_arriba, tecla_abajo)
@@ -345,8 +341,6 @@ def cerrar_juego():
 
 
 Ventana.protocol("WM_DELETE_WINDOW", cerrar_juego)
-Screen.onclick(pulsar_boton_pausa)
-
 Screen.listen()
 
 
@@ -366,6 +360,13 @@ def disminuir_velocidad():
 
 ### Inicializar el teclado
 Teclado_control = Teclado(Ventana, Screen)
+
+### Inicializar el mouse y configuracion
+Mouse_control = Mouse(Screen)
+
+Mouse_control.registar_zona_circular(
+    "boton_pausa", obtener_centro_boton_pausa, Radio_boton_pausa, alternar_pausa
+)
 
 # Acciones especiales del teclado
 Teclado_control.registrar_accion("p", alternar_pausa)
