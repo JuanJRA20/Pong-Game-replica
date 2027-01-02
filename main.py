@@ -8,6 +8,7 @@ from Elementos.controles.teclado import Teclado
 from Elementos.controles.mouse import Mouse
 from Elementos.interfaz.HUD import HUD
 from Logica_juego.estado_juego import EstadoJuego
+from Elementos.interfaz.pantalla import Pantalla
 
 ###Variables de la pantalla
 Ancho_pantalla = 800
@@ -41,21 +42,18 @@ velocidad_bola = 200
 Estado = EstadoJuego(velocidad_bola_inicial=velocidad_bola)
 
 ###Pantalla
-Screen = tt.Screen()
-Screen.title("Pong Game")
-Screen.bgcolor("black")
-Screen.setup(width=Ancho_pantalla, height=Altura_pantalla)
+pantalla = Pantalla(
+    ancho=Ancho_pantalla,
+    alto=Altura_pantalla,
+    ancho_minimo=Ancho_minimo_ventana,
+    alto_minimo=Altura_minima_ventana,
+    titulo="Pong Game",
+    color_fondo="black",
+)
 
-Screen.tracer(0)
-
-# obtener lienzo
-Canvas = Screen.getcanvas()
-
-# obtener pantalla principal
-Ventana = Canvas.winfo_toplevel()
-
-# establecer tamaño minimo de ventana
-Ventana.minsize(Ancho_minimo_ventana, Altura_minima_ventana)
+Screen = pantalla.screen
+Canvas = pantalla.canvas
+Ventana = pantalla.ventana
 
 ### Objetos del juego
 pelota = Pelota(radio=Radio_bola, color="white", posicion=(0, 0), direccion=45)
@@ -120,19 +118,15 @@ def actualizar_hud():
 
 
 ### Funcion para volver la pantalla responsive
-def actualizar_pantalla(event=None):
+def actualizar_pantalla(Ancho_pantalla=None, Altura_pantalla=None):
     global Mitad_ancho_pantalla, Mitad_altura_pantalla
     global limite_barra_superior, limite_barra_inferior
     global limite_pelota_superior, limite_pelota_inferior
     global limite_salida_derecho, limite_salida_izquierdo
 
     # obtener dimensiones actuales de la pantalla
-    if event is not None:
-        Ancho_pantalla = event.width
-        Altura_pantalla = event.height
-    else:
-        Ancho_pantalla = Screen.window_width()
-        Altura_pantalla = Screen.window_height()
+    if Ancho_pantalla is None or Altura_pantalla is None:
+        Ancho_pantalla, Altura_pantalla = pantalla.dimensiones()
 
     # Evitar malas redimensiones
     if Ancho_pantalla <= 1 or Altura_pantalla <= 1:
@@ -183,7 +177,7 @@ def actualizar_pantalla(event=None):
     actualizar_hud()
 
 
-Canvas.bind("<Configure>", actualizar_pantalla, add="+")
+pantalla.registrar_redimensionamiento(actualizar_pantalla)
 
 ###funciones de movimiento
 
@@ -255,10 +249,10 @@ def alternar_pausa():
 def cerrar_juego():
     Estado.jugando = False
     Teclado_control.limpiar_registro()
-    Ventana.destroy()
+    pantalla.cerrar()
 
 
-Ventana.protocol("WM_DELETE_WINDOW", cerrar_juego)
+pantalla.registrar_cierre(cerrar_juego)
 
 ###Inicializar controladores
 
@@ -306,11 +300,10 @@ for i in range(3, 0, -1):
 
 # Comprobar si se cerró durante la cuenta atrás
 if not Estado.jugando:
-    Screen.bye()
     raise SystemExit
 
 Timer.clear()
-Screen.update()
+pantalla.actualizar()
 
 # Reiniciar referencia temporal después de la cuenta atrás
 Estado.tiempo_anterior = t.perf_counter()
@@ -373,10 +366,10 @@ def juego(Estado):
                 actualizar_hud()
 
     ###Actualizar pantalla
-    Screen.update()
+    pantalla.actualizar()
     if Estado.jugando:
-        Ventana.after(16, juego, Estado)
+        pantalla.programar(16, juego, Estado)
 
 
-Ventana.after(0, juego, Estado)
-Ventana.mainloop()
+pantalla.programar(0, juego, Estado)
+pantalla.inicio()
