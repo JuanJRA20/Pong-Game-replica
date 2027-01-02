@@ -118,30 +118,30 @@ def actualizar_hud():
 
 
 ### Funcion para volver la pantalla responsive
-def actualizar_pantalla(Ancho_pantalla=None, Altura_pantalla=None):
+def actualizar_pantalla(ancho=None, alto=None):
     global Mitad_ancho_pantalla, Mitad_altura_pantalla
     global limite_barra_superior, limite_barra_inferior
     global limite_pelota_superior, limite_pelota_inferior
     global limite_salida_derecho, limite_salida_izquierdo
 
     # obtener dimensiones actuales de la pantalla
-    if Ancho_pantalla is None or Altura_pantalla is None:
-        Ancho_pantalla, Altura_pantalla = pantalla.dimensiones()
+    if ancho is None or alto is None:
+        ancho, alto = pantalla.dimensiones()
 
     # Evitar malas redimensiones
-    if Ancho_pantalla <= 1 or Altura_pantalla <= 1:
+    if ancho <= 1 or alto <= 1:
         return
 
     # nuevas mitades de la pantalla
-    Mitad_ancho_pantalla = Ancho_pantalla / 2
-    Mitad_altura_pantalla = Altura_pantalla / 2
+    Mitad_ancho_pantalla = ancho / 2
+    Mitad_altura_pantalla = alto / 2
 
     # nuevos límites de las barras
-    limite_barra_superior = Mitad_altura_pantalla - Altura_barras / 2 - Altura_HUD
+    limite_barra_superior = Mitad_altura_pantalla - Altura_barras / 2 - hud.altura
     limite_barra_inferior = -Mitad_altura_pantalla + Altura_barras / 2
 
     # nuevos límites de la pelota
-    limite_pelota_superior = Mitad_altura_pantalla - Radio_bola - Altura_HUD
+    limite_pelota_superior = Mitad_altura_pantalla - Radio_bola - hud.altura
     limite_pelota_inferior = -Mitad_altura_pantalla + Radio_bola
 
     # nuevos límites de salida

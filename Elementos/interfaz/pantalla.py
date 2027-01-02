@@ -59,7 +59,7 @@ class Pantalla:
 
     def _al_redimensionar(self, event):
         # ignorar eventos que no provienen del canvas
-        if event.widget != self._canvas:
+        if self._cerrada:
             return
 
         ancho = event.width
