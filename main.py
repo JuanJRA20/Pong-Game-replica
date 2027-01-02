@@ -234,8 +234,10 @@ def alternar_pausa():
     Timer.clear()
     if Estado.pausado:
         Timer.setposition(0, 0)
+        Timer.write("PAUSA", align="center", font=("Arial", 24, "bold"))
+        Timer.setpos(0, -30)
         Timer.write(
-            "PAUSA\nPulsa P para continuar", align="center", font=("Arial", 24, "bold")
+            "Pulsa P para continuar", align="center", font=("Arial", 24, "bold")
         )
         print("Juego pausado")
     else:
